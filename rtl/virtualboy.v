@@ -53,6 +53,9 @@ module virtualboy
 	input  wire         link_clk_i,
 	input  wire         link_rx_i,
 	input  wire         link_sync_i,
+	input  wire         link_wait_i,
+	input  wire         link_fclk_i,
+	input  wire         link_fclk_valid_i,
 	input  wire         flat_dual_eye_i,
 	input  wire         side_by_side_i,
 	input  wire         compat_60hz_i,
@@ -71,6 +74,7 @@ module virtualboy
 	output wire         link_clk_o,
 	output wire         link_tx_o,
 	output wire         link_sync_o,
+	output wire         link_fclk_o,
 	output wire [15:0]  rumble_o,
 
 	output wire [23:1]  ext_a_o,
@@ -354,6 +358,9 @@ module virtualboy
 	assign cpu_bus_bcyst_o  = cpu_pin_bcyst_w;
 	assign ext_cycle_tag_o  = cpu_pin_cycle_tag_w;
 
+	wire link_hold_w = !LINK_DISCONNECTED && link_wait_i && cpu_dev_mrq_w && cpu_pin_rw_w &&
+		(cpu_pin_a_w[26:24] == 3'b010) && (cpu_pin_a_w[5:2] == 4'b0001);
+
 	// The SDRAM backup hold is a MiSTer addition, so it joins the NVC's READY
 	// from outside its wait model. It applies only to
 	// SDRAM-backed regions (ROM and cartridge SRAM) and stays combinational:
@@ -361,7 +368,7 @@ module virtualboy
 	// that edge without an extra wait cycle, while a delayed return (an
 	// unlucky refresh) stretches READY so the CPU never latches incomplete
 	// data.
-	wire cpu_ext_ready_w = (!rom_bus_cs_w && !sram_bus_cs_w) || ext_ready_i;
+	wire cpu_ext_ready_w = ((!rom_bus_cs_w && !sram_bus_cs_w) || ext_ready_i) && !link_hold_w;
 
 	vb_nvc #(
 		.CPU_RESET_PC  (CPU_RESET_PC),
@@ -514,7 +521,10 @@ module virtualboy
 		.video_vblank_o                  (video_vblank_o),
 		.video_hsync_o                   (video_hsync_o),
 		.video_vsync_o                   (video_vsync_o),
-		.scanner_spinup_i                (scanner_spinup_i)
+		.scanner_spinup_i                (scanner_spinup_i),
+		.link_fclk_i                     (link_fclk_i),
+		.link_fclk_valid_i               (!LINK_DISCONNECTED && link_fclk_valid_i),
+		.fclk_o                          (link_fclk_o)
 	);
 
 	VSU u_vsu

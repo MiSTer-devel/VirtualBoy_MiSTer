@@ -14,6 +14,19 @@ Savestates, cheats, and other typical MiSTer features are supported. Additionall
 ### SNAC
 Set `Advanced > User IO` to `SNAC` to use an original Virtual Boy controller through a level-shifting SNAC adapter. The core uses the SNES SNAC signal pins: clock is USER1 (USB 3.0 D-), latch is USER0 (USB 3.0 D+), and controller data is USER5 (USB 3.0 RX-). `Off` releases the USER port.
 
+### Link cable
+Set `Advanced > User IO` to `Link Cable` on two MiSTers to play linked games over a cable between their USER ports. Rumble is off then, because the rumble pak uses the same port of the Virtual Boy. Wire the cable like this:
+
+| Signal | USERIO | USB 3.0 contact | Goes to |
+| --- | --- | --- | --- |
+| COMCLK | 0 | 3 (D+) | COMCLK |
+| TX | 1 | 2 (D-) | RX |
+| RX | 2 | 8 (TX-) | TX |
+| COMCNT | 3 | 7 (drain) | COMCNT |
+| FCLK Out | 4 | 6 (RX+) | FCLK In, in one direction only |
+| FCLK In | 5 | 5 (RX-) | FCLK Out, in one direction only |
+| Ground | | 4 | Ground |
+
 ## Development
 Originally this was started as a fully hand written project, but like most contemporary development, AI was introduced and used for a lot of refactoring, auditing, and improvements. I know it is a controverial topic, but I can say with no hesitation that AI is an invaluable and game-changing tool for development of this nature. Like most tools, the quality of the results is largely dictated by the choices of the operator, and I feel this is no different. I strongly believe that in future, continued refinement of how we use AI in our development process will lead to results that are measurably higher quality than the results we can get without it. I don't claim we're at that point yet, but this marks some of my first attempts at using it this way. Amongst some of my experiments I had AI craft a suite of several test roms to run on real hardware which did comprehensive probes of the CPU and VIP to gather data on several of the silicon unknowns as best you can without a physical logic analyzer connected. The interpreted results yielded significant new hardware insights which allowed these chips to be implemented with more accuracy than previously possible in emulators.
 

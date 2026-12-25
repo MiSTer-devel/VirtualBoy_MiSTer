@@ -82,6 +82,9 @@ module VIP
 	output wire        irq_o,
 
 	input  wire        scanner_spinup_i,
+	input  wire        link_fclk_i,
+	input  wire        link_fclk_valid_i,
+	output wire        fclk_o,
 	input  wire        flat_dual_eye_i,
 	input  wire        side_by_side_i,
 	input  wire        compat_60hz_i,
@@ -300,11 +303,13 @@ module VIP
 	// ------------------------------------------------------------------
 	vip_scanner u_scanner (
 		.clk_i(clk_i), .reset_i(rst_w), .ce_i(ce_i), .spinup_en_i(scanner_spinup_i),
+		.link_fclk_i(link_fclk_i), .link_fclk_valid_i(link_fclk_valid_i),
 		.fclk_o(fclk_w), .frame_start_o(frame_start_w), .l_sync_o(l_sync_w), .r_sync_o(r_sync_w),
 		.scanrdy_o(scanrdy_w), .scanerr_o(scanerr_w),
 		.ss_addr_i(savestate_state_addr_i), .ss_wdata_i(savestate_state_wdata_i),
 		.ss_we_i(savestate_state_wren_i), .ss_rdata_o(ss_scan_w)
 	);
+	assign fclk_o = fclk_w;
 
 	vip_dp u_dp (
 		.clk_i(clk_i), .reset_i(rst_w), .ce_i(ce_i),
