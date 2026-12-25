@@ -472,7 +472,11 @@ module vb_vue_io
 						comm_cc_irq_q <= 1'b0;
 					end
 				end
-				6'h08: comm_tx_q <= value[7:0];
+				6'h08: begin
+					comm_tx_q <= value[7:0];
+					if (comm_clk_sel_q && (comm_bit_count_q == 4'd8) && link_clk_prev_q)
+						comm_tx_shift_q <= value[7:0];
+				end
 				6'h18: begin
 					next_timer_counter = {timer_reload_q[15:8], value[7:0]};
 					timer_write_zero_hit =

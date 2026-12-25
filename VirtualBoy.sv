@@ -249,7 +249,8 @@ module emu
 	wire [2:0] right_eye_color = status[19:17];
 	// Active-low so the all-zero power-on/menu state selects true black.
 	wire       palette_true_black          = !status[41];
-	wire       serial_rumble_enable        = !status[28];
+	wire       link_cable_enable           = status[21];
+	wire       serial_rumble_enable        = !status[28] && !link_cable_enable;
 	wire       video_60hz_compat_requested = status[29];
 	wire       crop_216_enabled            = status[31];
 	wire [3:0] crop_offset_choice          = status[35:32];
@@ -309,7 +310,7 @@ module emu
 		"P2-;",
 		"P2F4,VBT,Load Brightness Table;",
 		"P2-;",
-		"P2O[20],User IO,Off,SNAC (Controller);",
+		"P2O[21:20],User IO,Off,SNAC (Controller),Link Cable;",
 		"P2O[40],Enable Large SRAM,Off,On;",
 		"P2O[28],Serial Port,Rumble,None;",
 		"P2O[30],Mirror Spin-up Delay,Off,On;",
@@ -1506,9 +1507,28 @@ module emu
 			snac_data_sync_q <= {snac_data_sync_q[0], USER_IN[5]};
 	end
 
-	assign USER_OUT[0]   = snac_active ? tas_pad_latch : 1'b1;
-	assign USER_OUT[1]   = snac_active ? snac_pad_clock : 1'b1;
-	assign USER_OUT[6:2] = 5'b11111;
+	wire [5:0] link_user_out;
+	wire       link_clk, link_comcnt, link_tx, link_fclk;
+	wire       link_clk_in, link_comcnt_in, link_comcnt_wait, link_rx_in, link_fclk_in, link_fclk_valid;
+
+	assign USER_OUT = snac_active ? {5'b11111, snac_pad_clock, tas_pad_latch} : {1'b1, link_user_out};
+
+	link_cable u_link_cable (
+		.clk_i         (clk_sys),
+		.enable_i      (link_cable_enable),
+		.user_i        (USER_IN[5:0]),
+		.user_o        (link_user_out),
+		.comclk_i      (link_clk),
+		.comcnt_i      (link_comcnt),
+		.tx_i          (link_tx),
+		.fclk_i        (link_fclk),
+		.comclk_o      (link_clk_in),
+		.comcnt_o      (link_comcnt_in),
+		.comcnt_wait_o (link_comcnt_wait),
+		.rx_o          (link_rx_in),
+		.fclk_o        (link_fclk_in),
+		.fclk_valid_o  (link_fclk_valid)
+	);
 
 	localparam [1:0] EYE_DRAW_LEFT         = 2'd0;
 	localparam [1:0] EYE_DRAW_RIGHT        = 2'd1;
@@ -1539,6 +1559,7 @@ module emu
 	wire        vsu_audio_sample;
 
 	virtualboy #(
+		.LINK_DISCONNECTED(1'b0),
 		// The VIP-facing producer runs fast enough to service its synchronous
 		// framebuffer reads: 1,280 clocks at 20 MHz in normal mode and 2,560
 		// clocks at 40 MHz for side-by-side. A one-line Block RAM bridge below
@@ -1585,10 +1606,13 @@ module emu
 		.pad_serial_i                  (snac_data_sync_q[1]),
 		.cart_irq_i                    (1'b0),
 		.rumble_enable_i               (serial_rumble_enable),
-		.link_comcnt_i                 (1'b1),
-		.link_clk_i                    (1'b0),
-		.link_rx_i                     (1'b0),
-		.link_sync_i                   (1'b0),
+		.link_comcnt_i                 (link_comcnt_in),
+		.link_clk_i                    (link_clk_in),
+		.link_rx_i                     (link_rx_in),
+		.link_sync_i                   (1'b1),            // CC-Sig is not on the cable
+		.link_wait_i                   (link_comcnt_wait),
+		.link_fclk_i                   (link_fclk_in),
+		.link_fclk_valid_i             (link_fclk_valid),
 		.flat_dual_eye_i               (draw_right_eye),
 		.side_by_side_i                (side_by_side),
 		.compat_60hz_i                 (video_60hz_compat),
@@ -1603,10 +1627,11 @@ module emu
 
 		.pad_latch_o                   (tas_pad_latch),
 		.pad_clock_o                   (snac_pad_clock),
-		.link_comcnt_o                 (),
-		.link_clk_o                    (),
-		.link_tx_o                     (),
+		.link_comcnt_o                 (link_comcnt),
+		.link_clk_o                    (link_clk),
+		.link_tx_o                     (link_tx),
 		.link_sync_o                   (),
+		.link_fclk_o                   (link_fclk),
 		.rumble_o                      (joystick_0_rumble),
 
 		.ext_a_o                       (ext_a),

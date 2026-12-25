@@ -459,7 +459,7 @@ module vip_host
 		case (ridx_w)
 			R_INTPND: reg_rd_t = pend_q;
 			R_INTENB: reg_rd_t = enb_q;
-			R_DPSTTS: reg_rd_t = {5'd0, lock_q, synce_a_q, re_q, fclk_i, scanrdy_i, dpbsy_i, disp_a_q, 1'b0};
+			R_DPSTTS: reg_rd_t = {5'd0, lock_q, synce_q, re_q, fclk_i, scanrdy_i, dpbsy_i, disp_q, 1'b0};
 			R_BRTA:   reg_rd_t = {8'd0, brt_q[7:0]};
 			R_BRTB:   reg_rd_t = {8'd0, brt_q[15:8]};
 			R_BRTC:   reg_rd_t = {8'd0, brt_q[23:16]};
